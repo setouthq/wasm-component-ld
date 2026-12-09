@@ -29,8 +29,8 @@ impl Expander {
     }
 
     fn push_file(&mut self, file: &OsStr) -> Result<()> {
-        let contents =
-            std::fs::read_to_string(file).with_context(|| format!("failed to read {file:?}"))?;
+        let contents = std::fs::read_to_string(file)
+            .with_context(|| format!("failed to read {}", crate::quoted(file)))?;
 
         for part in imp::split(&contents) {
             self.push(part.into())?;

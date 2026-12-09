@@ -46,8 +46,9 @@ pub(crate) fn check(component: &[u8], output: &Path) -> Result<()> {
     bail!(
         "the linked component is invalid: {err}{place}\n\
          note: wasm-component-ld validates each component before writing it, and \
-         this one would fail to load, so {output:?} was not written; set {ENV}=0 \
-         or pass --validate-component=false to write it anyway"
+         this one would fail to load, so {output} was not written; set {ENV}=0 \
+         or pass --validate-component=false to write it anyway",
+        output = crate::quoted(output)
     )
 }
 

@@ -17,6 +17,15 @@ mod argfile;
 mod p3_adapter;
 mod validate;
 
+/// fork: `"<text>"` for error text, what `{text:?}` writes for a plain path or
+/// name, made with `Display`. The WASI-hosted rustc and the c multicall that
+/// link this crate in-process are built with `-Zfmt-debug=none`, which writes
+/// nothing for `{:?}`, so their failed links named no file: "unable to add
+/// component type " with the path gone (setouthq/rust O972).
+pub(crate) fn quoted(text: impl AsRef<Path>) -> String {
+    format!("\"{}\"", text.as_ref().display())
+}
+
 /// Representation of a flag passed to `wasm-ld`
 ///
 /// Note that the parsing of flags in `wasm-ld` is not as uniform as parsing
@@ -448,7 +457,7 @@ fn parse_encoding(s: &str) -> Result<StringEncoding> {
         "utf8" => StringEncoding::UTF8,
         "utf16" => StringEncoding::UTF16,
         "compact-utf16" => StringEncoding::CompactUTF16,
-        _ => bail!("unknown string encoding: {s:?}"),
+        _ => bail!("unknown string encoding: {}", quoted(s)),
     })
 }
 
@@ -860,8 +869,8 @@ impl App {
         let temp_output = match self.component.output.file_name() {
             Some(name) => temp_dir.path().join(name),
             None => bail!(
-                "output of {:?} does not have a file name",
-                self.component.output
+                "output of {} does not have a file name",
+                quoted(&self.component.output)
             ),
         };
 
@@ -882,7 +891,7 @@ impl App {
             .chain(&self.component.append_lld_flag)
             .collect::<Vec<_>>();
         let status = run_lld(&lld, &temp_dir, &lld_flags)
-            .with_context(|| format!("failed to spawn {linker:?}"))?;
+            .with_context(|| format!("failed to spawn {}", quoted(linker)))?;
         if !status.success() {
             bail!("failed to invoke LLD: {status}");
         }
@@ -898,7 +907,13 @@ impl App {
         let proxy_adapter =
             wasi_preview1_component_adapter_provider::WASI_SNAPSHOT_PREVIEW1_PROXY_ADAPTER;
         let mut core_module = std::fs::read(&temp_output)
-            .with_context(|| format!("failed to read {linker:?} output: {temp_output:?}"))?;
+            .with_context(|| {
+                format!(
+                    "failed to read {} output: {}",
+                    quoted(linker),
+                    quoted(&temp_output)
+                )
+            })?;
 
         // fork (setouthq/rust#79): a wasm32-wasip3 link that is about to
         // embed the default wasip1 adapter says so. An adapter the caller
@@ -944,7 +959,9 @@ impl App {
                 let mut resolve = Resolve::default();
                 let (package, _) = resolve
                     .push_path(&wit_file)
-                    .with_context(|| format!("unable to add component type {wit_file:?}"))?;
+                    .with_context(|| {
+                        format!("unable to add component type {}", quoted(&wit_file))
+                    })?;
 
                 let world = resolve.select_world(&[package], world_name.as_deref())?;
 
@@ -1006,7 +1023,7 @@ impl App {
         for (name, adapter) in self.component.adapters.iter() {
             encoder
                 .adapter(name, adapter)
-                .with_context(|| format!("failed to inject adapter {name:?}"))?;
+                .with_context(|| format!("failed to inject adapter {}", quoted(name)))?;
         }
 
         let component = encoder
@@ -1025,8 +1042,8 @@ impl App {
         }
 
         std::fs::write(&self.component.output, &component).context(format!(
-            "failed to write output file: {:?}",
-            self.component.output
+            "failed to write output file: {}",
+            quoted(&self.component.output)
         ))?;
 
         Ok(warnings)
@@ -2071,7 +2088,8 @@ impl Lld {
             argfile.push(b'\n');
         }
         let path = tmpdir.path().join("argfile_tmp");
-        std::fs::write(&path, &argfile).with_context(|| format!("failed to write {path:?}"))?;
+        std::fs::write(&path, &argfile)
+            .with_context(|| format!("failed to write {}", quoted(&path)))?;
         let mut argfile_arg = OsString::from("@");
         argfile_arg.push(&path);
         let status = self.run(&[&"--rsp-quoting=posix".into(), &argfile_arg])?;
