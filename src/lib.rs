@@ -906,14 +906,13 @@ impl App {
             wasi_preview1_component_adapter_provider::WASI_SNAPSHOT_PREVIEW1_COMMAND_ADAPTER;
         let proxy_adapter =
             wasi_preview1_component_adapter_provider::WASI_SNAPSHOT_PREVIEW1_PROXY_ADAPTER;
-        let mut core_module = std::fs::read(&temp_output)
-            .with_context(|| {
-                format!(
-                    "failed to read {} output: {}",
-                    quoted(linker),
-                    quoted(&temp_output)
-                )
-            })?;
+        let mut core_module = std::fs::read(&temp_output).with_context(|| {
+            format!(
+                "failed to read {} output: {}",
+                quoted(linker),
+                quoted(&temp_output)
+            )
+        })?;
 
         // fork (setouthq/rust#79): a wasm32-wasip3 link that is about to
         // embed the default wasip1 adapter says so. An adapter the caller
@@ -957,11 +956,9 @@ impl App {
             for wit_file in &self.component.component_types {
                 let (wit_file, world_name) = component_type_path_and_world(wit_file);
                 let mut resolve = Resolve::default();
-                let (package, _) = resolve
-                    .push_path(&wit_file)
-                    .with_context(|| {
-                        format!("unable to add component type {}", quoted(&wit_file))
-                    })?;
+                let (package, _) = resolve.push_path(&wit_file).with_context(|| {
+                    format!("unable to add component type {}", quoted(&wit_file))
+                })?;
 
                 let world = resolve.select_world(&[package], world_name.as_deref())?;
 
