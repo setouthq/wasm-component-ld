@@ -17,11 +17,13 @@ mod argfile;
 mod p3_adapter;
 mod validate;
 
-/// fork: `"<text>"` for error text, what `{text:?}` writes for a plain path or
-/// name, made with `Display`. The WASI-hosted rustc and the c multicall that
-/// link this crate in-process are built with `-Zfmt-debug=none`, which writes
-/// nothing for `{:?}`, so their failed links named no file: "unable to add
-/// component type " with the path gone (setouthq/rust O972).
+/// fork: `"<text>"` for error text, made with `Display`. For a plain path or
+/// name it reads as `{text:?}` did; Debug escaped backslashes, quotes and
+/// non-UTF-8 bytes, which Display writes as they are (lossy for non-UTF-8).
+/// The WASI-hosted rustc and the c multicall that link this crate in-process
+/// are built with `-Zfmt-debug=none`, which writes nothing for `{:?}`, so
+/// their failed links named no file: "unable to add component type " with
+/// the path gone (setouthq/rust O972).
 pub(crate) fn quoted(text: impl AsRef<Path>) -> String {
     format!("\"{}\"", text.as_ref().display())
 }

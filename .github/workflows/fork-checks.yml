@@ -1,0 +1,43 @@
+# fork (setouthq): checks for this fork's own changes. main.yml is upstream's
+# and runs only on pull requests and the merge queue, so a pushed fork branch
+# (rust-*) gets no run from it. This one runs on every push to a rust-*
+# branch, on Blacksmith (the org's CI) with a read-only token.
+name: Fork checks
+on:
+  push:
+    branches:
+      - 'rust-*'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    name: Test (plain and -Zfmt-debug=none)
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@v5
+      with:
+        submodules: true
+        persist-credentials: false
+    - run: rustup update stable --no-self-update && rustup default stable
+    - run: rustup target add wasm32-wasip1
+    - run: cargo test --locked
+    # setouthq/rust O972: rustc on a WASI host and the c multicall link this
+    # crate in-process and are built with -Zfmt-debug=none (`{:?}` writes
+    # nothing); their link errors must still name their paths.
+    - run: cargo test --locked --test component_type_path
+      env:
+        RUSTC_BOOTSTRAP: '1'
+        RUSTFLAGS: -Zfmt-debug=none

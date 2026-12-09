@@ -91,13 +91,6 @@ jobs:
       run: rustup update ${{ matrix.rust }} --no-self-update && rustup default ${{ matrix.rust }}
     - run: rustup target add wasm32-wasip1
     - run: cargo test --locked
-    # fork (setouthq/rust O972): rustc on a WASI host links this crate
-    # in-process, built with -Zfmt-debug=none (`{:?}` writes nothing); the
-    # link errors must still name their paths.
-    - if: matrix.rust == 'nightly'
-      run: cargo test --locked --test component_type_path
-      env:
-        RUSTFLAGS: -Zfmt-debug=none
 
   msrv:
     name: Build MSRV

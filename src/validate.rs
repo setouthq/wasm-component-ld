@@ -172,7 +172,13 @@ pub(crate) fn locate(component: &[u8], offset: u64) -> Option<String> {
                         other if here => {
                             let debug = format!("{other:?}");
                             let kind = debug.split([' ', '{', '(']).next().unwrap_or(&debug);
-                            return Some(format!("the canonical built-in `{kind}`"));
+                            // fork: `{:?}` writes nothing under -Zfmt-debug=none
+                            // (the WASI-hosted rustc's in-process link).
+                            return Some(if kind.is_empty() {
+                                "a canonical built-in".to_string()
+                            } else {
+                                format!("the canonical built-in `{kind}`")
+                            });
                         }
                         _ => {}
                     }

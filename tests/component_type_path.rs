@@ -5,8 +5,9 @@
 //! `WASM_COMPONENT_TYPE_WIT_PATHS` entry as `--component-type`. That rustc
 //! is built with `-Zfmt-debug=none`, which writes nothing for `{:?}`, so the
 //! error used to read "unable to add component type " with the path gone.
-//! CI runs this file a second time under `-Zfmt-debug=none` (the nightly
-//! test job), where the old `{wit_file:?}` text fails the first assertion.
+//! The fork's CI (.github/workflows/fork-checks.yml, on every push to a
+//! rust-* branch) runs this file a second time under `-Zfmt-debug=none`,
+//! where the old `{wit_file:?}` text fails the first assertion.
 
 use std::ffi::OsString;
 use std::path::Path;
